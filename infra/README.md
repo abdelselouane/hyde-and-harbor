@@ -10,14 +10,14 @@ infra/
   env/.env.example            every variable, documented
   env/.env.dev                committed dev values (admin/admin etc.); STRAPI_API_TOKEN is blank, add your own
   env/.env.{qa,staging,prod}.example   copy to .env.<env>, run `make secrets`, fill URLs/R2 keys
-  Makefile                    make dev | qa | staging | prod · down · logs · build · psql · secrets
+  Makefile                    make dev | qa | staging | prod · down · logs · build · psql · secrets (each env also starts Uptime Kuma)
 ```
 
 ## Prerequisites
 
 - **Docker** with Compose: Docker Desktop, OrbStack, or Colima plus the `docker` and `docker-compose` CLIs (Homebrew). On Colima, start the VM first with `colima start --cpu 4 --memory 6`. It does not start on boot; `brew services start colima` makes it start at login.
 - **make**.
-- Ports 3000 (site), 1337 (CMS) and 5432 (PostgreSQL, dev only) free.
+- Ports 3000 (site), 1337 (CMS), 3001 (Uptime Kuma) and 5432 (PostgreSQL, dev only) free.
 
 ## Environments at a glance
 
@@ -67,6 +67,27 @@ colima stop                   # optional: frees the VM's memory and CPU
 Content, Leads and uploads live in Docker volumes, so they survive `down`. Never run Compose with `down -v` unless you want an empty database: it deletes the volumes, and you would have to re-run `npm run migrate:content` and recreate the site token.
 
 Code changes hot-reload without a restart. Re-run `make -C infra dev` after editing `env/.env.dev`, and rebuild with `make -C infra build S=site` only after changing dependencies or a Dockerfile.
+
+## Monitoring
+
+`make dev|qa|staging|prod` also starts **Uptime Kuma** (profile `monitor`), with its data in the `kuma-data` volume.
+
+| Environment | Uptime Kuma UI |
+|---|---|
+| dev, qa | http://localhost:3001 (qa: the host's port 3001) |
+| staging, prod | `127.0.0.1:3001` on the host, via SSH tunnel or VPN |
+
+First visit: create the admin user, then add these monitors (Kuma reaches the services by name on the internal network):
+
+| Monitor | Type | URL | Expect |
+|---|---|---|---|
+| Site and CMS | HTTP(s) | `http://site:3000/api/health` | 200 (503 means the site is up but the CMS is not) |
+| CMS API | HTTP(s) | `http://cms-api:1337/_health` (dev: `http://cms-admin:1337/_health`) | 204 |
+| Public site | HTTP(s) | the live URL, e.g. `https://hydeandharbor.com` | 200, certificate expiry notice on |
+
+Add a notification channel (email, Slack or Telegram) under Settings → Notifications and attach it to each monitor. A monitor running on the same host cannot tell you the host is down, so for prod also add one external check (Better Stack or UptimeRobot) on the public URL.
+
+`/api/health` is public and reports only `ok`, `site` and `cms` (`true`, `false` or `n/a` in `files` mode).
 
 ## Promoting an environment
 
