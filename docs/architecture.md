@@ -4,8 +4,9 @@
 
 - **Next.js 15.5** with the App Router; **React 19**; plain JavaScript (no TypeScript).
 - Runtime dependencies: `react-hook-form`, `@hookform/resolvers` and `zod` (forms + validation, see `docs/validation.md`). `sass` compiles the stylesheet.
+- Content comes from **Strapi 5** (`cms/`) on PostgreSQL, run with Docker from `infra/` (see `docs/cms.md`), or from the files in `content/`, chosen by `CONTENT_SOURCE`.
 - `jsconfig.json` maps `@/*` to the project root, so imports read `@/lib/content`, `@/components/SiteHeader`.
-- `next.config.mjs` is empty — defaults throughout.
+- `next.config.mjs` sets `output: 'standalone'` (small production image, see `Dockerfile`), adds `styles/` to the Sass include paths, and allows images from the CMS and R2 hosts for a future `next/image`.
 
 ## Routing
 
@@ -24,7 +25,8 @@ Every folder under `app/` with a `page.js` is a URL. Dynamic segments use `[slug
 | `/contact` | `app/contact/page.js` + `LeadForm.js` | posts to `/api/lead` |
 | `/estimate` | `app/estimate/page.js` | category picker (only Tile is live) |
 | `/estimate/tile` | `app/estimate/tile/page.js` + `TileEngine.js` | tile estimator |
-| `/api/lead` | `app/api/lead/route.js` | `POST` JSON → logs, returns `{ ok: true }` |
+| `/api/lead` | `app/api/lead/route.js` | `POST` JSON → drops honeypot hits, validates with Zod, logs, creates a Lead in Strapi (`strapi` mode); returns `{ ok: true }` |
+| `/api/revalidate` | `app/api/revalidate/route.js` | `POST` from Strapi's publish webhook, `GET` from the daily cron; both need `REVALIDATE_SECRET` |
 | `/sitemap.xml` | `app/sitemap.js` | generated from content |
 | `/robots.txt` | `app/robots.js` | allows all, disallows `/estimate` |
 
@@ -50,19 +52,38 @@ Keep new pages as server components; push interactivity down into a small client
 
 ```js
 getServices() / getService(slug)
-getProjects() / getProjects(slug)
-getPosts()    / getPost(slug)      // getPosts() sorts by date, newest first
+getProjects() / getProject(slug)
+getPosts()    / getPost(slug)      // newest first
 ```
 
-Today each function reads a plain array from `content/*.js`. The functions are `async` on purpose: when the site moves to Sanity, only the bodies of these six functions change (to GROQ fetches) and no page is touched. The schemas in `sanity/schemas/` match the record shapes in `content/` one-to-one.
+`CONTENT_SOURCE` picks where the records come from. Unset or `files` reads the arrays in `content/*.js` (in this mode `getPosts()` hides posts dated in the future). `strapi` calls the Strapi REST API through `lib/strapi.js`, whose mappers return exactly the same record shapes. The functions are `async` for that reason: no page knows which source is in use. See `docs/cms.md`.
 
-Dynamic routes call `generateStaticParams()` from the same functions, so every service, project and post is pre-rendered at build time.
+Dynamic routes call `generateStaticParams()` from the same functions, so every service, project and post known at build time is pre-rendered. The Docker build runs with `CONTENT_SOURCE=files`, so it does not need the CMS to be up; in `strapi` mode content is fetched at request and revalidate time.
 
 ## Rendering and caching
 
-With file-based content there is nothing to revalidate: every route is static output from `next build`. When content comes from a CMS, add `export const revalidate = <seconds>` to the pages that read it, or use on-demand revalidation from a webhook.
+In `files` mode every route is static output from `next build`, and there is nothing to revalidate.
 
-The site uses plain `<img>` tags rather than `next/image`. That keeps the markup simple while photos are managed by hand; switching to `next/image` (automatic WebP/AVIF, lazy loading, sizing) is the first performance win to take once images are finalized.
+In `strapi` mode every CMS request goes through `strapiFetch()` in `lib/strapi.js`, which caches with `next: { revalidate: 3600, tags }`. Tags are `strapi` (everything), a collection tag (`posts`, `projects`, `services`) and an entry tag (`post:<slug>` …). Publishing keeps the site fresh without a deploy:
+
+1. An author presses Publish in the CMS admin.
+2. Strapi's `site-revalidate` webhook calls `POST /api/revalidate` with the `x-revalidate-secret` header (`REVALIDATE_SECRET`).
+3. The route revalidates the matching tags plus `/` and `/sitemap.xml`, and the next request renders fresh content.
+
+`GET /api/revalidate` (same secret) refreshes everything. On Vercel, `vercel.json` calls it daily at 10:00 UTC; on Docker, schedule it from the host (see `docs/deployment.md`). With `STRAPI_PREVIEW=true` (qa/staging) the site renders drafts.
+
+The site uses plain `<img>` tags rather than `next/image`. That keeps the markup simple while photos are managed by hand; CMS media URLs are built from `STRAPI_PUBLIC_URL`. Switching to `next/image` (automatic WebP/AVIF, lazy loading, sizing) is the first performance win to take once images are finalized; `next.config.mjs` already allows the CMS and R2 hosts.
+
+## Runtime topology
+
+```
+visitors ─► site (Next.js :3000) ── REST + site token ─► cms-api (Strapi :1337) ─┐
+                                                                                  ├─► PostgreSQL + uploads (volume, or R2)
+editors  ─► cms-admin (Strapi, private :8080) ───────────────────────────────────┘
+            publish ─► webhook ─► site /api/revalidate
+```
+
+Four services in `infra/docker-compose.yml`: `postgres`, `cms-api` (Strapi with the admin panel off; the only CMS the public site talks to), `cms-admin` (the same Strapi image with the admin panel on, on a private hostname) and `site`. In dev a single `cms-admin` container serves both the admin and the API. The site holds a token that can read content and create leads, and has no database credentials. See `infra/README.md`.
 
 ## SEO
 
