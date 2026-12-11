@@ -20,7 +20,7 @@ Publish → webhook → site /api/revalidate → page refreshed
 
 ## Environment variables (site)
 
-`STRAPI_URL` (server-side; inside Docker `http://cms-api:1337`), `STRAPI_PUBLIC_URL` (browser-side base for image URLs), `STRAPI_API_TOKEN` (the "site" token: content read + lead create), `STRAPI_PREVIEW` (`true` on qa/staging to render drafts), `REVALIDATE_SECRET` (shared with the CMS webhook), `CONTENT_SOURCE`. See `.env.example`; for the token, see the next section.
+`STRAPI_URL` (server-side; inside Docker `http://cms-api:1337`, or `http://cms-admin:1337` in dev, which runs only the admin container), `STRAPI_PUBLIC_URL` (browser-side base for image URLs), `STRAPI_API_TOKEN` (the "site" token: content read + lead create), `STRAPI_PREVIEW` (`true` on qa/staging to render drafts), `REVALIDATE_SECRET` (shared with the CMS webhook), `CONTENT_SOURCE`. See `.env.example`; for the token, see the next section.
 
 ## The site API token (`STRAPI_API_TOKEN`)
 
@@ -54,11 +54,17 @@ The site reads content and creates leads through one Strapi API token named **si
 
 ## Mapping Strapi ↔ site records
 
-`lib/strapi.js` has one mapper per type (`mapPost`, `mapProject`, `mapService`). The post dynamic zone becomes the `['p'|'h2'|'img', …]` block tuples the renderer already understands; a project's rich-text `story` is split on blank lines into paragraphs; `facts`/`body`/`faqs` component lists become `[label, text]` pairs. Add a field in the CMS → add it to the mapper → use it in the page.
+`lib/strapi.js` has one mapper per type (`mapPost`, `mapProject`, `mapService`). The `home`, `about` and `contact` single types exist in the CMS, but the site does not read them yet: those pages still use the copy in their page files. The post dynamic zone becomes the `['p'|'h2'|'img', …]` block tuples the renderer already understands; a project's rich-text `story` is split on blank lines into paragraphs; `facts`/`body`/`faqs` component lists become `[label, text]` pairs. Add a field in the CMS → add it to the mapper → use it in the page.
 
 ## Leads
 
-`POST /api/lead` validates with Zod, then (in `strapi` mode) creates a **Lead** entry in the CMS, where it shows up for the team with a status field (new → contacted → booked → closed). In `files` mode it logs to the server console as before.
+`POST /api/lead` is the contact form's endpoint. It:
+
+1. Drops any submission whose hidden `hp_field` is filled (a bot trap; logged as `LEAD dropped by honeypot`).
+2. Validates the rest with the shared Zod schema (422 with `issues` on failure).
+3. Logs the lead to the server console, then, in `strapi` mode, creates a **Lead** entry in the CMS, where it shows up for the team with a status field (new → contacted → booked → closed). If the CMS call fails the route answers 502 and the form shows its "email us" fallback. In `files` mode it only logs.
+
+To test end to end, submit the form at `/contact`, then open **Content Manager → Lead** in the admin. Notification by email or CRM is not built; the team works from the admin list.
 
 ## Migrating the existing content
 
@@ -68,6 +74,10 @@ Once the stack is up (`make dev` in `infra/`):
 2. `STRAPI_URL=http://localhost:1337 STRAPI_MIGRATE_TOKEN=<token> npm run migrate:content`
 
 The script uploads every referenced image from `public/images/` (named `folder__file.jpg`, de-duplicated by name), then creates and publishes services, projects and posts, skipping anything whose slug already exists. Run it again safely; it only adds what is missing.
+
+## Fresh environments
+
+A new database has no content, and the home page features the first three projects, so `/` errors until content exists. Run the migration above, or enter content in the admin, before opening the site.
 
 ## Content model changes
 
