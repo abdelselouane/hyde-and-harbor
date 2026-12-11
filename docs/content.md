@@ -1,6 +1,11 @@
 # Editing content
 
-All of the site's words live in three files under `content/`. Edit them, save, and the dev server refreshes. Each file is a plain JavaScript array; each record mirrors a Sanity schema in `sanity/schemas/` so the move to a CMS is a copy, not a rewrite.
+Where the site's words live depends on `CONTENT_SOURCE` (see `docs/cms.md`):
+
+- **`strapi`** (every Docker environment): edit in the Strapi admin at `/admin`. Publishing refreshes the page.
+- **`files`** (the default without Docker): edit the three files under `content/`, save, and the dev server refreshes. Each file is a plain JavaScript array.
+
+Either way the records have the same shape and the same field names. The files remain the fallback and the seed: `npm run migrate:content` loads them into the CMS, where each record becomes a **post**, **project** or **service** entry (`cms/src/api`). This page describes the fields in the file format; a few differ in the admin (a project's `story` is one rich-text field that is split on blank lines, and `facts`, `body` and `faqs` are lists of label and text pairs), as `docs/cms.md` explains.
 
 ## Services — `content/services.js`
 
@@ -70,12 +75,12 @@ Block types are exactly three: `['p', text]`, `['h2', text]` and `['img', src, c
 
 ### Scheduling posts for the daily cadence
 
-The marketing plan publishes one post a day. Two ways to support that with this file:
+The marketing plan publishes one post a day.
 
-1. **Simplest:** keep writing posts into `posts.js` with future `date` values, and change `getPosts()` in `lib/content.js` to filter `p.date <= today`. Pair it with the daily Vercel cron in `docs/deployment.md` so future-dated posts appear on their day without a deploy.
-2. **Scales better:** move each post to its own file (`content/posts/<slug>.js` or MDX) and have `lib/content.js` read the folder. Do this before the file passes ~40 posts; a single 100-post array becomes hard to edit.
+- **Files mode:** write posts into `posts.js` with future `date` values. `getPosts()` already hides posts dated after today, and the daily `GET /api/revalidate` call (see `docs/deployment.md`) makes them appear on their day without a deploy.
+- **CMS mode:** there is no date gate. Publish the post on its day (the webhook refreshes the page within seconds), or leave it as a draft until then.
 
-Either way, the slug, keyword, city and room columns in the 100-day calendar workbook map directly onto the fields above.
+Once the file passes ~40 posts, move to the CMS; a single 100-post array becomes hard to edit. Either way, the slug, keyword, city and room columns in the 100-day calendar workbook map directly onto the fields above.
 
 ## Photos — `public/images/`
 
@@ -88,11 +93,13 @@ Either way, the slug, keyword, city and room columns in the 100-day calendar wor
 | `strip/01–06.jpg` | "Follow along" Instagram strip | square-ish, 800px |
 | `brand/` | logos (see `docs/brand.md`) | PNG with transparency |
 
+In the CMS, photos are uploaded in the admin's media library instead (stored on a volume in dev and in Cloudflare R2 elsewhere) and attached to the entry. The files in `public/images/` are what `files` mode serves and what `migrate:content` uploads.
+
 Source photography lives in `~/Downloads/HYDE & HARBOR/Gallery/` (the studio's master collection, organized by project and room). Copy from there, never link to it. Export JPEGs at quality 80–85; keep each file under 400 KB. Use descriptive file names where you can (`layton-kitchen-island.jpg`) — they are an SEO signal once `next/image` is in place.
 
 ## Pages that are hard-coded
 
-A few things are in page files rather than `content/`:
+A few things are in page files rather than `content/` or the CMS (the CMS has `home`, `about` and `contact` types, but the pages do not read them yet):
 
 - Home hero slides: `heroSlides` array at the top of `app/page.js`.
 - Home stat band ("10 yrs", "100%", "1 crew", "30 days") and the founder pull quote: `app/page.js`.
