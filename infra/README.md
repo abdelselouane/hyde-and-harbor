@@ -45,6 +45,29 @@ Admin: http://localhost:1337/admin with `admin@hydeandharbor.local` / `admin`. S
 2. **Content.** The home page errors on an empty CMS, so run `npm run migrate:content` from the repo root first (`docs/cms.md`).
 3. **Check.** Open the site, submit the contact form, and find the entry under Content Manager → Lead.
 
+## Daily commands
+
+Run these from the repo root. Docker must be running first (on Colima: `colima start`).
+
+```bash
+# start of day
+colima start                  # only if Colima isn't running
+make -C infra dev             # postgres + cms-admin + site; safe to re-run, it recreates only what changed
+
+# during the day
+make -C infra ps              # what is running
+make -C infra logs S=site     # follow one service (S=cms-admin, S=postgres)
+make -C infra psql            # database shell
+
+# end of day
+make -C infra down            # stop and remove the containers; data is kept
+colima stop                   # optional: frees the VM's memory and CPU
+```
+
+Content, Leads and uploads live in Docker volumes, so they survive `down`. Never run Compose with `down -v` unless you want an empty database: it deletes the volumes, and you would have to re-run `npm run migrate:content` and recreate the site token.
+
+Code changes hot-reload without a restart. Re-run `make -C infra dev` after editing `env/.env.dev`, and rebuild with `make -C infra build S=site` only after changing dependencies or a Dockerfile.
+
 ## Promoting an environment
 
 Build once, run everywhere: `make build ENV=staging IMAGE_TAG=2026.12.1`, push the two images to your registry, set the same `IMAGE_TAG` in `env/.env.prod`, `make prod`. Content does not travel with images — use Strapi's transfer tokens (Settings → Transfer tokens, then `npx strapi transfer`) to copy content from staging to prod when needed, or let editors work directly in prod.
