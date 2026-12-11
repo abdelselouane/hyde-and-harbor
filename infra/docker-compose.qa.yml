@@ -10,4 +10,5 @@ services:
       SEED_ADMIN: "true"
     ports: ["8080:1337"]
   site:
+    depends_on: [cms-api]
     ports: ["3000:3000"]

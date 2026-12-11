@@ -15,4 +15,5 @@ services:
     deploy:
       replicas: 1              # scale to 0 when nobody is editing: `docker compose ... up --scale cms-admin=0`
   site:
+    depends_on: [cms-api]
     ports: ["127.0.0.1:3000:3000"]
