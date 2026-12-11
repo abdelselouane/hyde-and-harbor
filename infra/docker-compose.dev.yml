@@ -23,6 +23,7 @@ services:
     environment:
       NODE_ENV: development
       STRAPI_URL: http://cms-admin:1337
+      WATCHPACK_POLLING: "true"   # file events don't cross the Colima mount, so poll or edits never reload
     ports: ["3000:3000"]
     volumes:
       - ..:/app
