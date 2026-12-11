@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env*
+.DS_Store
+
+# scratch / working folders
+_to_delete/
+Claude outputs/
+.vscode/
