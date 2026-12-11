@@ -1,4 +1,8 @@
 # dev values are committed on purpose (no real secrets). Everything else is local.
+# The repo-root .gitignore ignores `.env*`, so re-include the committed files here.
+!.env.example
+!.env.dev
+!.env.*.example
 .env.qa
 .env.staging
 .env.prod
