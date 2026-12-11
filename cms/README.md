@@ -7,7 +7,7 @@ Headless CMS for the site. Two roles from one image:
 | `cms-api` | `SERVE_ADMIN=false` | REST `/api/*`, GraphQL `/graphql`, uploads — the only container the public site talks to |
 | `cms-admin` | `SERVE_ADMIN=true` | the admin panel at `/admin` (plus the same API, for its own use) — private hostname |
 
-Both point at the same PostgreSQL and the same uploads volume/bucket.
+Both point at the same PostgreSQL and the same uploads volume/bucket. In dev, a single `cms-admin` container serves the admin and the API. How the site reads from it: `docs/cms.md`; running the stack: `infra/README.md`.
 
 ## Content model (`src/api`, `src/components`)
 
@@ -23,10 +23,13 @@ Model changes are made in the admin's Content-Type Builder **in development** (i
 ## First run (dev)
 
 ```bash
-cd infra && make dev          # postgres + cms-admin (+ site) with .env.dev
+make -C infra dev        # postgres + cms-admin (+ site) with infra/env/.env.dev
 ```
 
-Open http://localhost:1337/admin → log in with `admin@hydeandharbor.local` / `admin`. The log prints the **site API token once**; paste it into `infra/env/.env.dev` as `STRAPI_API_TOKEN` and restart the site container. Then run the content migration (`npm run migrate:content` in the site) to load the existing posts, projects, services and photos.
+Open http://localhost:1337/admin and log in with `admin@hydeandharbor.local` / `admin`. Then:
+
+1. Create or regenerate the site API token and put it in `infra/env/.env.dev` as `STRAPI_API_TOKEN`; steps and permissions are in [The site API token](../docs/cms.md#the-site-api-token-strapi_api_token). The first boot may print a token to the log, but it is shown only once.
+2. Load the existing posts, projects, services and photos with `npm run migrate:content` from the repo root (it needs a temporary Full access token, see [docs/cms.md](../docs/cms.md)).
 
 ## Users and roles
 
