@@ -8,10 +8,16 @@ infra/
   docker-compose.staging.yml  prod-identical, admin bound to localhost (reach via SSH tunnel)
   docker-compose.prod.yml     release images, everything bound to localhost behind a TLS proxy
   env/.env.example            every variable, documented
-  env/.env.dev                committed dev values (admin/admin etc.)
+  env/.env.dev                committed dev values (admin/admin etc.); STRAPI_API_TOKEN is blank, add your own
   env/.env.{qa,staging,prod}.example   copy to .env.<env>, run `make secrets`, fill URLs/R2 keys
   Makefile                    make dev | qa | staging | prod · down · logs · build · psql · secrets
 ```
+
+## Prerequisites
+
+- **Docker** with Compose: Docker Desktop, OrbStack, or Colima plus the `docker` and `docker-compose` CLIs (Homebrew). On Colima, start the VM first with `colima start --cpu 4 --memory 6`. It does not start on boot; `brew services start colima` makes it start at login.
+- **make**.
+- Ports 3000 (site), 1337 (CMS) and 5432 (PostgreSQL, dev only) free.
 
 ## Environments at a glance
 
@@ -30,15 +36,14 @@ infra/
 ## Day one
 
 ```bash
-cd infra
-make dev                       # builds and starts; first build takes a few minutes
-make logs S=cms-admin          # watch for "SITE API TOKEN (copy into…)" — copy it
-# paste the token into env/.env.dev → STRAPI_API_TOKEN=…   then:
-make dev                       # restarts the site with the token
+make -C infra dev          # from the repo root (or: cd infra && make dev); the first build takes a few minutes
 ```
 
-Admin: http://localhost:1337/admin — `admin@hydeandharbor.local` / `admin`. Site: http://localhost:3000.
-Then load the existing content: `npm run migrate:content` from the repo root (see `docs/cms.md`).
+Admin: http://localhost:1337/admin with `admin@hydeandharbor.local` / `admin`. Site: http://localhost:3000.
+
+1. **Site token.** Create or regenerate it in the admin, paste it into `env/.env.dev` as `STRAPI_API_TOKEN=…`, then run `make -C infra dev` again to recreate the site container. Steps, permissions and how to keep it out of git: `docs/cms.md` → "The site API token".
+2. **Content.** The home page errors on an empty CMS, so run `npm run migrate:content` from the repo root first (`docs/cms.md`).
+3. **Check.** Open the site, submit the contact form, and find the entry under Content Manager → Lead.
 
 ## Promoting an environment
 
@@ -47,3 +52,21 @@ Build once, run everywhere: `make build ENV=staging IMAGE_TAG=2026.12.1`, push t
 ## Reverse proxy
 
 Not included on purpose (hosts differ). Any of Caddy, Traefik or nginx in front of `127.0.0.1:3000` (site), `:1337` (API) and `:8080` (admin, allow-listed IPs or VPN only) with TLS is enough. On Railway/Fly, each service gets its own domain and the ports map directly.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `make: *** No rule to make target 'logs'` | The Makefile lives in `infra/`. Run `make -C infra logs S=cms-admin` from the repo root, or `cd infra` first. |
+| Edits to the site don't show up in dev (Colima) | File-change events don't cross the mount. `docker-compose.dev.yml` sets `WATCHPACK_POLLING=true` for the site; run `make -C infra dev` to recreate the container with it. |
+| A token or URL looks like a comment | A trailing comment after an empty value in an env file is read as the value. Put comments on their own line. |
+| `/` returns 500 on a new database | The CMS has no content yet. Load it with `npm run migrate:content`. |
+| Contact form saves no Lead | The site token is missing or lacks `create` on Lead. Check it reached the container (`docker exec hh-dev-site-1 sh -c 'echo ${STRAPI_API_TOKEN:0:8}'`) and the token's permissions in the admin. |
+| Admin login fails | Log in with the e-mail address (`admin@hydeandharbor.local`), not just `admin`. |
+
+## Known gaps
+
+- `admin.secrets.encryptionKey` is not set, so Strapi warns on every start. Set it before any shared environment.
+- The CMS has no `favicon.png`, so `/favicon.ico` returns 500 in its log. Harmless.
+- Docker prints a "buildx plugin not found" warning and falls back to the classic builder; install `docker-buildx` to silence it.
+- The `NEXT_PUBLIC_SITE_URL` build argument is passed to the dev image, which doesn't use it (warning only).
