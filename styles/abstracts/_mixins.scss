@@ -1,0 +1,112 @@
+// ============================================================================
+// Hyde & Harbor — mixins
+// ============================================================================
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+@use 'tokens' as t;
+
+// --- Responsive -------------------------------------------------------------
+// @include to(900) { … }      max-width: 900px
+// @include to(desk) { … }     named breakpoint from t.$bp
+// @include from(901) { … }    min-width: 901px
+@function -px($v) {
+  @if map.has-key(t.$bp, $v) { @return map.get(t.$bp, $v); }
+  @if meta.type-of($v) == number and math.is-unitless($v) { @return $v * 1px; }
+  @return $v;
+}
+
+@mixin to($v)   { @media (max-width: -px($v)) { @content; } }
+@mixin from($v) { @media (min-width: -px($v)) { @content; } }
+
+@mixin reduced-motion { @media (prefers-reduced-motion: reduce) { @content; } }
+
+// --- Theme ------------------------------------------------------------------
+// Styles that must apply only in the dark theme, wherever it comes from
+// (OS preference without an explicit light choice, or the user's toggle).
+// @include dark { .foo { color: red } }
+@mixin dark {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) & { @content; }
+  }
+  :root[data-theme="dark"] & { @content; }
+}
+// Top-level variant (no parent selector) for use outside a rule.
+@mixin dark-root {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { @content; }
+  }
+  :root[data-theme="dark"] { @content; }
+}
+
+// Swap a light logo for a dark one inside any component:
+// .mark { @include logo-swap; }  (expects img.logo-on-light / img.logo-on-dark children)
+@mixin logo-swap {
+  img.logo-on-dark { display: none; }
+  @include dark {
+    img.logo-on-light { display: none; }
+    img.logo-on-dark { display: block; }
+  }
+}
+
+// --- Type -------------------------------------------------------------------
+@mixin display-font { font-family: t.$font-display; }
+
+// Small uppercase tracked label
+@mixin eyebrow($size: 11px, $tracking: .2em, $color: var(--brass)) {
+  font-size: $size;
+  letter-spacing: $tracking;
+  text-transform: uppercase;
+  color: $color;
+  font-weight: 700;
+}
+
+// --- Layout -----------------------------------------------------------------
+@mixin wrap { max-width: t.$wrap-max; margin: 0 auto; padding: 0 t.$gutter; }
+
+// Break a block out of .wrap to the full viewport width
+@mixin full-bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+
+// Image that fills its box
+@mixin cover-img($ratio: 4/3) {
+  width: 100%;
+  aspect-ratio: $ratio;
+  object-fit: cover;
+  display: block;
+}
+
+// Card link pattern used by gallery/insights/services grids
+@mixin link-card {
+  display: block;
+  text-decoration: none;
+  &:hover h3 { color: var(--brass); }
+}
+
+// --- Controls ---------------------------------------------------------------
+@mixin button($bg: var(--ink), $fg: var(--bg)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 26px;
+  background: $bg;
+  color: $fg;
+  border: 1px solid $bg;
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  &:hover { background: var(--brass); border-color: var(--brass); color: var(--brass-ink); }
+}
+
+@mixin field {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  &[aria-invalid="true"] { border-color: var(--warn); }
+}

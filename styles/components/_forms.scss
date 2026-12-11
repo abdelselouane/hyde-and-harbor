@@ -1,0 +1,40 @@
+// Form controls, validation states and messages (React Hook Form + Zod drive the states).
+@use 'abstracts' as *;
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink2);
+
+  input, textarea, select { @include field; }
+  textarea { min-height: 110px; resize: vertical; }
+
+  &.is-invalid input,
+  &.is-invalid textarea,
+  &.is-invalid select { border-color: var(--warn); }
+}
+
+.field-error {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--warn);
+}
+
+.form-actions { display: grid; gap: 10px; }
+
+.btn-submit {
+  @include button;
+  width: 100%;
+  padding: 15px;
+  &:disabled { opacity: .6; cursor: progress; }
+}
+
+.form-note { font-size: 12.5px; color: var(--slate); line-height: 1.5; }
+.form-ok   { background: var(--moss-soft); border: 1px solid var(--moss); padding: 16px 18px; font-size: 14px; }
+.form-fail { background: var(--brass-soft); border: 1px solid var(--warn); padding: 12px 14px; font-size: 13px; color: var(--ink); }

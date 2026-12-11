@@ -1,0 +1,41 @@
+// Footer: full-bleed variant and logo swap
+@use 'abstracts' as *;
+
+.site-footer {
+  background:var(--bg2);
+  color:var(--ink);
+  border-top:1px solid var(--line);
+  margin-top:70px;
+  padding:46px 28px 30px;
+  width:100vw;
+  margin-left:calc(50% - 50vw);
+}
+.site-footer .foot-grid,.site-footer .foot-legal {
+  max-width:1280px;
+  margin-left:auto;
+  margin-right:auto;
+}
+.site-footer .foot-brand img {
+  height:96px;
+  width:auto;
+  display:block;
+}
+.site-footer .foot-brand img.logo-on-dark{display:none}
+@include dark-root{
+  & .site-footer .foot-brand img.logo-on-light{display:none}
+  & .site-footer .foot-brand img.logo-on-dark{display:block}
+}
+.site-footer .foot-note{color:var(--slate)}
+.site-footer .foot-col a{color:var(--ink2)}
+.site-footer .foot-col a:hover{color:var(--brass)}
+.site-footer .foot-col .lbl{color:var(--slate)}
+.site-footer .foot-legal {
+  border-top:1px solid var(--line);
+  color:var(--slate);
+  padding-top:18px;
+  margin-top:34px;
+}
+.cta-band {
+  margin-left:calc(50% - 50vw);
+  width:100vw;
+}

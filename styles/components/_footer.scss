@@ -1,0 +1,56 @@
+// Site footer
+@use 'abstracts' as *;
+
+.site-footer {
+  border-top:1px solid var(--ink);
+  margin-top:70px;
+  padding:40px 0 30px;
+}
+.foot-grid {
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1.4fr;
+  gap:34px;
+}
+@include to(860){.foot-grid{grid-template-columns:1fr 1fr}}
+@include to(560){.foot-grid{grid-template-columns:1fr}}
+.foot-brand {
+  @include display-font;
+  font-size:24px;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.foot-brand span{color:var(--brass)}
+.foot-note {
+  font-size:13px;
+  color:var(--slate);
+  line-height:1.6;
+  margin-top:12px;
+  max-width:38ch;
+}
+.foot-col .lbl {
+  font-size:10.5px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--slate);
+  font-weight:700;
+  margin-bottom:12px;
+}
+.foot-col a {
+  display:block;
+  text-decoration:none;
+  color:var(--ink2);
+  font-size:13.5px;
+  padding:4px 0;
+}
+.foot-col a:hover{color:var(--brass)}
+.foot-legal {
+  display:flex;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+  border-top:1px solid var(--line);
+  margin-top:34px;
+  padding-top:18px;
+  font-size:12px;
+  color:var(--slate);
+}

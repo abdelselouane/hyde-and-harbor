@@ -1,0 +1,56 @@
+// Buttons and CTA band
+@use 'abstracts' as *;
+
+.btn-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:14px 26px;
+  background:var(--ink);
+  color:var(--bg);
+  font-weight:700;
+  font-size:12.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  text-decoration:none;
+  border:1px solid var(--ink);
+}
+.btn-link:hover {
+  background:var(--brass);
+  border-color:var(--brass);
+  color:var(--brass-ink);
+}
+.btn-link.quiet {
+  background:transparent;
+  color:var(--ink);
+  border:1px solid var(--ink);
+}
+.btn-link.quiet:hover {
+  background:var(--ink);
+  color:var(--bg);
+}
+
+.cta-band {
+  background:var(--ink);
+  color:var(--bg);
+  padding:clamp(34px,5vw,64px) 28px;
+  text-align:center;
+  margin:64px -28px 0;
+}
+.cta-band h2 {
+  font-size:clamp(26px,3.6vw,40px);
+  color:inherit;
+  letter-spacing:.01em;
+}
+.cta-band p {
+  color:inherit;
+  opacity:.72;
+  max-width:56ch;
+  margin:14px auto 26px;
+  font-size:15.5px;
+}
+.cta-band .btn-link {
+  background:var(--brass);
+  border-color:var(--brass);
+  color:var(--brass-ink);
+}

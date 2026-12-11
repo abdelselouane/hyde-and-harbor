@@ -3,7 +3,7 @@
 ## Stack
 
 - **Next.js 15.5** with the App Router; **React 19**; plain JavaScript (no TypeScript).
-- Zero runtime dependencies beyond `next`, `react` and `react-dom`.
+- Runtime dependencies: `react-hook-form`, `@hookform/resolvers` and `zod` (forms + validation, see `docs/validation.md`). `sass` compiles the stylesheet.
 - `jsconfig.json` maps `@/*` to the project root, so imports read `@/lib/content`, `@/components/SiteHeader`.
 - `next.config.mjs` is empty — defaults throughout.
 
@@ -74,7 +74,7 @@ The site uses plain `<img>` tags rather than `next/image`. That keeps the markup
 
 ## Theming
 
-Two themes: cream (light) and brand navy (dark). All colors are CSS custom properties declared in `app/globals.css`:
+Two themes: cream (light) and brand navy (dark). All colors are CSS custom properties emitted by `styles/abstracts/_tokens.scss` (`emit-theme-tokens`):
 
 1. `:root` holds the full light palette.
 2. `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }` re-declares the tokens for dark when the OS prefers it and the user hasn't chosen light.
@@ -82,8 +82,8 @@ Two themes: cream (light) and brand navy (dark). All colors are CSS custom prope
 
 `ThemeToggle` stamps `data-theme` on `<html>` and stores the choice in `localStorage` under `hh-theme`. An inline script in `app/layout.js` re-applies the stored value before first paint so there is no flash. The header swaps between `logo-on-light` and `logo-on-dark` images with the same selectors.
 
-When adding a color, declare it in all three blocks, and style components only through tokens.
+When adding a color, add it to both `$theme-light` and `$theme-dark`; the mixin writes all three blocks. Style components only through tokens.
 
 ## Styling
 
-A single stylesheet, `app/globals.css` (~270 lines), with utility-style class names (`.lead-grid`, `.craft-grid`, `.rule-head`, `.cta-band`, …). The estimator has its own `app/estimate/tile/tile.css`. There is no CSS-in-JS and no Tailwind. `.wrap` is the 1280px page container; the `.breakout` modifier lets a section run wider.
+A Sass library under `styles/`, imported once in `app/layout.js` as `@/styles/main.scss`; the estimator imports its own `app/estimate/tile/tile.scss`. Colors are CSS custom properties emitted from Sass maps so both themes stay in sync. Full guide: `docs/styles.md`.

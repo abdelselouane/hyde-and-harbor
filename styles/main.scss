@@ -1,0 +1,35 @@
+// ============================================================================
+// Hyde & Harbor — stylesheet entry point
+// Imported once, in app/layout.js. Order matters: tokens → base → components → sections → pages.
+//
+// Conventions
+//   abstracts/   tokens + mixins only, never emits CSS on its own (`@use 'abstracts' as *;` in any partial)
+//   base/        fonts, reset, element defaults, utilities (.wrap .num .eyebrow)
+//   components/  reusable chrome: masthead, nav, hero, buttons, footer
+//   sections/    home-page compositions (grids, bands, strips)
+//   pages/       one partial per route family
+// Colors are CSS custom properties written by `emit-theme-tokens`; always style with var(--token).
+// ============================================================================
+@use 'abstracts' as *;
+@use 'base/fonts';
+@use 'base/reset';
+
+@use 'components/masthead';
+@use 'components/nav';
+@use 'components/hero';
+@use 'components/buttons';
+@use 'components/forms';
+@use 'components/footer';
+@use 'components/footer-immersive';
+
+@use 'sections/home';
+@use 'sections/home-immersive';
+
+@use 'pages/shared';
+@use 'pages/services';
+@use 'pages/gallery';
+@use 'pages/insights';
+@use 'pages/contact';
+
+// Emit the color tokens (must come after all @use rules)
+@include emit-theme-tokens;

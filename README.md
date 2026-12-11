@@ -1,6 +1,6 @@
 # Hyde & Harbor — website
 
-Next.js 15 (App Router, React 19, plain JavaScript) site for Hyde & Harbor, an interior design and finish studio serving the greater Tampa Bay area. Live content is file-based today, with a one-file swap point for a Sanity CMS later.
+Next.js 15 (App Router, React 19, plain JavaScript, SCSS) site for Hyde & Harbor, an interior design and finish studio serving the greater Tampa Bay area. Live content is file-based today, with a one-file swap point for a Sanity CMS later.
 
 ## Quick start
 
@@ -8,6 +8,7 @@ Next.js 15 (App Router, React 19, plain JavaScript) site for Hyde & Harbor, an i
 npm install
 npm run dev        # http://localhost:3000
 npm run build      # production build (also the pre-deploy check)
+npm run check      # validate content/*.js against the Zod schemas
 npm start          # serve the production build
 ```
 
@@ -20,6 +21,8 @@ Node 20 or newer. No environment variables are required to run the site today; `
 | [docs/architecture.md](docs/architecture.md) | How the app is put together: routing, data layer, rendering, SEO, theming |
 | [docs/content.md](docs/content.md) | Editing services, projects and Insights posts; adding photos; the block format |
 | [docs/brand.md](docs/brand.md) | Colors, fonts, logos and CSS tokens, and how to change them |
+| [docs/styles.md](docs/styles.md) | The SCSS library: tokens, mixins, partial layout, adding page styles |
+| [docs/validation.md](docs/validation.md) | Forms with React Hook Form + Zod; content schemas that the admin will reuse |
 | [docs/estimator.md](docs/estimator.md) | The tile estimator: config, engine, pricing math, how to add a category |
 | [docs/deployment.md](docs/deployment.md) | GitHub → Vercel deploys, domains, the daily publish cron, launch checklist |
 | [docs/contributing.md](docs/contributing.md) | Day-to-day workflow: branches, commits, previews, conventions |
@@ -33,6 +36,8 @@ app/                 Routes (one folder per page) — see docs/architecture.md
 components/          Header, footer, hero carousel, theme toggle
 content/             services.js · projects.js · posts.js — the site's words
 lib/content.js       Data-access layer; the only file to change for a CMS
+lib/validation/      Zod schemas: lead form + content records (post/project/service)
+styles/              SCSS library — see docs/styles.md
 lib/tileConfig.js    Pricing matrix for the tile estimator
 lib/tileEngine.js    Estimator logic (framework-free DOM code)
 public/images/       Photography: hero/, projects/<slug>/, insights/<slug>/, services/, strip/, brand/

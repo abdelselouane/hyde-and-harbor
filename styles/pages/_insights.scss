@@ -1,0 +1,66 @@
+// Insights index and posts
+@use 'abstracts' as *;
+
+.post-list {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:28px;
+  padding:26px 0 50px;
+}
+.post-card {
+  display:block;
+  text-decoration:none;
+}
+.post-card img {
+  width:100%;
+  aspect-ratio:16/10;
+  object-fit:cover;
+  display:block;
+}
+.post-card .k{margin:12px 0 0}
+.post-card h3 {
+  font-size:21px;
+  line-height:1.25;
+  margin-top:6px;
+}
+.post-card p {
+  margin:8px 0 0;
+  color:var(--ink2);
+  font-size:13.5px;
+  line-height:1.55;
+}
+.post-card time {
+  display:block;
+  font-size:12px;
+  color:var(--slate);
+  margin-top:8px;
+}
+.post-card:hover h3{color:var(--brass)}
+.post-body {
+  max-width:66ch;
+  margin:0 auto;
+  padding:16px 0 34px;
+}
+.post-body p {
+  color:var(--ink2);
+  line-height:1.75;
+  font-size:16.5px;
+}
+.post-body h2 {
+  font-size:25px;
+  margin:34px 0 10px;
+}
+.post-fig{margin:26px 0}
+.post-fig img {
+  width:100%;
+  height:auto;
+  display:block;
+}
+.post-fig figcaption {
+  margin-top:8px;
+  font-size:12px;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--ink2);
+}
+.post-fig.lead-fig{margin-top:0}

@@ -1,9 +1,9 @@
 import { Montserrat } from 'next/font/google';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import './globals.css';
+import '@/styles/main.scss';
 
-// Brand type: Garet is the primary face (self-hosted via @font-face in globals.css —
+// Brand type: Garet is the primary face (self-hosted via @font-face in styles/base/_fonts.scss —
 // drop the files into /public/fonts); Montserrat is the secondary/body face.
 const montserrat = Montserrat({ subsets: ['latin'], variable: '--font-body', weight: ['400', '500', '600', '700'] });
 

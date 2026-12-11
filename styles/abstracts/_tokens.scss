@@ -1,0 +1,89 @@
+// ============================================================================
+// Hyde & Harbor — design tokens
+// Edit colors here. The `emit-theme-tokens` mixin writes them out as CSS custom
+// properties in the three blocks the theme system needs (light, OS-dark, forced-dark),
+// so components keep using var(--token) and work in both themes automatically.
+// ============================================================================
+@use 'sass:map';
+
+// Brand constants (theme-independent)
+$cream: #F4EFE6;
+$navy:  #0E1F3C;
+$ink:   #242424;
+$bronze: #A98230;
+$green: #0F3B2E;
+
+$theme-light: (
+  bg: $cream,
+  bg2: #FBF8F1,
+  ink: $ink,
+  ink2: #4A463F,
+  slate: #7C7466,
+  line: #DFD6C3,
+  line2: #EAE3D3,
+  brass: $bronze,
+  brass-ink: $cream,
+  brass-soft: #EDE3CB,
+  moss: $green,
+  moss-soft: #E0E9E1,
+  warn: #9A5B2B,
+  shadow: (0 1px 0 rgba(36, 36, 36, .04), 0 14px 34px -24px rgba(36, 36, 36, .35)),
+);
+
+$theme-dark: (
+  bg: $navy,
+  bg2: #16294B,
+  ink: $cream,
+  ink2: #D8D2C3,
+  slate: #94A0B7,
+  line: #2A3C5F,
+  line2: #1D3054,
+  brass: #C39A45,
+  brass-ink: $navy,
+  brass-soft: #22334F,
+  moss: #6FA88F,
+  moss-soft: #14324A,
+  warn: #D29A6A,
+  shadow: (0 1px 0 rgba(0, 0, 0, .25), 0 14px 34px -24px rgba(0, 0, 0, .75)),
+);
+
+// Type
+$font-display: "Garet", var(--font-body), "Montserrat", system-ui, Arial, sans-serif;
+$font-body: var(--font-body), "Montserrat", system-ui, Arial, sans-serif;
+
+// Layout
+$wrap-max: 1280px;
+$gutter: 28px;
+
+// Breakpoints (max-width unless noted)
+$bp: (
+  phone: 560px,
+  tablet: 720px,
+  mid: 760px,
+  content: 820px,
+  wide: 860px,
+  desk: 900px,
+  grid: 1000px,
+);
+
+@mixin -write-map($m) {
+  @each $k, $v in $m {
+    --#{$k}: #{$v};
+  }
+}
+
+@mixin emit-theme-tokens {
+  :root {
+    --cream: #{$cream};
+    --navy: #{$navy};
+    @include -write-map($theme-light);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      @include -write-map($theme-dark);
+    }
+  }
+  :root[data-theme="dark"] {
+    @include -write-map($theme-dark);
+  }
+}

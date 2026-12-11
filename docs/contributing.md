@@ -27,7 +27,9 @@ git push -u origin content/week-3-posts
 
 **Content in `content/`, not in pages.** If a page needs words that might change, they belong in a content file or at least in a named constant at the top of the page (see the list of hard-coded spots in `docs/content.md`).
 
-**Styling through tokens.** Colors come from the CSS variables in `app/globals.css`; add new tokens to all three theme blocks. Check every change in both themes (the toggle is in the header).
+**Styling through tokens.** Colors come from the maps in `styles/abstracts/_tokens.scss`; new page styles go in a `styles/pages/_*.scss` partial (`docs/styles.md`). Check every change in both themes (the toggle is in the header).
+
+**Forms.** Every form uses React Hook Form with a Zod resolver, and every API route re-validates with the same schema (`docs/validation.md`).
 
 **Prices.** Stated as "from" / "starting at", and kept consistent across `content/services.js`, `lib/tileConfig.js` and `app/estimate/page.js`.
 
@@ -37,7 +39,7 @@ git push -u origin content/week-3-posts
 
 There is no automated test suite yet. Before merging:
 
-1. `npm run build` passes.
+1. `npm run check` and `npm run build` pass.
 2. The page renders in both themes and at phone width (~390px) without horizontal scroll.
 3. For content changes, the new page is in `/sitemap.xml`.
 4. For estimator changes, the baseline check in `docs/estimator.md` still gives `base.labor + base.setting` per sf.

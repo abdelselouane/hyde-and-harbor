@@ -1,0 +1,58 @@
+// Service pages
+@use 'abstracts' as *;
+
+.svc-hero {
+  display:grid;
+  grid-template-columns:1.05fr .95fr;
+  gap:36px;
+  align-items:center;
+  padding:46px 0 24px;
+}
+.svc-hero img {
+  width:100%;
+  aspect-ratio:4/3;
+  object-fit:cover;
+}
+.svc-hero h1{font-size:clamp(30px,4vw,46px)}
+.svc-hero .price-line {
+  display:inline-block;
+  margin-top:18px;
+  padding:10px 16px;
+  background:var(--brass-soft);
+  border:1px solid var(--brass);
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:.04em;
+}
+@include to(820){.svc-hero{grid-template-columns:1fr}}
+.svc-body {
+  max-width:70ch;
+  margin:0 auto;
+  padding-bottom:8px;
+}
+.svc-body h2 {
+  font-size:24px;
+  margin:30px 0 8px;
+}
+.svc-body p {
+  color:var(--ink2);
+  line-height:1.7;
+  font-size:15.5px;
+}
+.faq {
+  border-top:1px solid var(--line);
+  margin-top:30px;
+}
+.faq details {
+  border-bottom:1px solid var(--line2);
+  padding:15px 0;
+}
+.faq summary {
+  font-weight:700;
+  cursor:pointer;
+}
+.faq p {
+  color:var(--ink2);
+  margin:10px 0 0;
+  max-width:64ch;
+}

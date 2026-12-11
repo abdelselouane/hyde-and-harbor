@@ -20,11 +20,11 @@ The brand tokens the site uses, and where each one is set. The canonical values 
 
 Constants `--cream` and `--navy` hold the two brand grounds regardless of theme.
 
-All three declaration blocks live at the top of `app/globals.css` (`:root`, the `prefers-color-scheme` block, and `[data-theme="dark"]`). Add a new token to all three. Never put a hex value directly in a component style; reference a token.
+The values live in `styles/abstracts/_tokens.scss` as `$theme-light` / `$theme-dark` maps; `emit-theme-tokens` writes the three CSS blocks. Add a new token to both maps. Never put a hex value directly in a component style; reference a token.
 
 ## Typography
 
-- **Garet** — headings (`h1`, `h2`, `h3`). Self-hosted via `@font-face` in `globals.css`, weights 400 (Book), 500 (Medium), 600–800 (Heavy). The font files are **not in the repo**: drop `Garet-Book.woff2`, `Garet-Medium.woff2` and `Garet-Heavy.woff2` (or `.otf`) into `public/fonts/`. Until they exist the headings fall back to Montserrat, with no code change.
+- **Garet** — headings (`h1`, `h2`, `h3`). Self-hosted via `@font-face` in `styles/base/_fonts.scss`, weights 400 (Book), 500 (Medium), 600–800 (Heavy). The font files are **not in the repo**: drop `Garet-Book.woff2`, `Garet-Medium.woff2` and `Garet-Heavy.woff2` (or `.otf`) into `public/fonts/`. Until they exist the headings fall back to Montserrat, with no code change.
 - **Montserrat** — body and UI. Loaded through `next/font/google` in `app/layout.js` as the CSS variable `--font-body`, weights 400–700.
 
 Scale: body 15px / 1.55; eyebrows 11–12px uppercase with `.16–.3em` tracking; headings use `text-wrap: balance`.

@@ -1,0 +1,54 @@
+// Contact page layout. Form control styles live in components/_forms.scss
+@use 'abstracts' as *;
+
+.contact-grid {
+  display:grid;
+  grid-template-columns:1.05fr .95fr;
+  gap:44px;
+  padding:24px 0 44px;
+  align-items:start;
+}
+@include to(820){.contact-grid{grid-template-columns:1fr}}
+.lead-form {
+  display:grid;
+  gap:14px;
+  background:var(--bg2);
+  border:1px solid var(--line);
+  padding:26px;
+}
+.lead-form label {
+  display:grid;
+  gap:6px;
+  font-size:11.5px;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--ink2);
+}
+.lead-form input,.lead-form textarea,.lead-form select {
+  width:100%;
+  padding:12px;
+  border:1px solid var(--line);
+  background:var(--bg);
+  color:var(--ink);
+  font:inherit;
+  font-size:15px;
+}
+.lead-form textarea {
+  min-height:110px;
+  resize:vertical;
+}
+.lead-form button {
+  padding:15px;
+  border:0;
+  background:var(--ink);
+  color:var(--bg);
+  font-weight:700;
+  font-size:12.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.lead-form button:hover {
+  background:var(--brass);
+  color:var(--brass-ink);
+}
