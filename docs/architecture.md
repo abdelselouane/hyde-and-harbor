@@ -26,6 +26,7 @@ Every folder under `app/` with a `page.js` is a URL. Dynamic segments use `[slug
 | `/estimate` | `app/estimate/page.js` | category picker (only Tile is live) |
 | `/estimate/tile` | `app/estimate/tile/page.js` + `TileEngine.js` | tile estimator |
 | `/api/lead` | `app/api/lead/route.js` | `POST` JSON → drops honeypot hits, validates with Zod, logs, creates a Lead in Strapi (`strapi` mode); returns `{ ok: true }` |
+| `/api/health` | `app/api/health/route.js` | `GET` for uptime monitors → `200 {ok:true,…}`, or `503` when the CMS (`strapi` mode) does not answer within 3 s; no secrets, no details |
 | `/api/revalidate` | `app/api/revalidate/route.js` | `POST` from Strapi's publish webhook, `GET` from the daily cron; both need `REVALIDATE_SECRET` |
 | `/sitemap.xml` | `app/sitemap.js` | generated from content |
 | `/robots.txt` | `app/robots.js` | allows all, disallows `/estimate` |
