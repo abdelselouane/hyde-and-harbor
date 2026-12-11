@@ -1,40 +1,52 @@
-# Hyde & Harbor
+# Hyde & Harbor — website
 
-Next.js site for Hyde & Harbor, an interior design and finish studio in Tampa Bay.
+Next.js 15 (App Router, React 19, plain JavaScript) site for Hyde & Harbor, an interior design and finish studio serving the greater Tampa Bay area. Live content is file-based today, with a one-file swap point for a Sanity CMS later.
 
-## Run it
+## Quick start
 
-    npm install
-    npm run dev        # http://localhost:3000
-    npm run build      # production build
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build (also the pre-deploy check)
+npm start          # serve the production build
+```
 
-## Where things live
+Node 20 or newer. No environment variables are required to run the site today; `.env*` is git-ignored for when the lead route and CMS are wired up.
 
-- `app/` — one folder per page (App Router): home, services (+ per-service pages), gallery (+ project
-  stories), insights (+ posts), about, contact. The estimator lives at `/estimate` but is out of the
-  navigation and marked noindex until pricing is validated (`app/estimate/layout.js`).
-- `content/` — the site's words: `services.js`, `projects.js` (gallery stories — REPLACE the three
-  placeholder stories with real projects), `posts.js` (Insights articles). All read through `lib/content.js`,
-  which is the single swap point for Sanity later (see `sanity/README.md`).
-- `public/images/` — real project photography lives here (sourced from ~/Downloads/HYDE & HARBOR/Gallery,
-  the studio's collection folder — add new project shoots there first). Filenames referenced
-  (hero.jpg, founder.jpg, projects/<slug>/cover.jpg + 01–03.jpg, services/<name>.jpg). The shipped
-  files are labeled placeholders at the right sizes.
-- `app/api/lead/route.js` — the contact form posts here; wire it to your CRM/email at launch.
-- `app/estimate/tile/` — the tile estimator page. `TileEngine.js` is the client component; `tile.css` its styles.
-- `lib/tileConfig.js` — **the pricing matrix.** Every rate, factor, color chart and setting the tile engine
-  uses. Edit prices here; no other file needs to change. This is the object a future admin dashboard will manage.
-- `lib/tileEngine.js` — the engine logic (pricing math, preview canvas, project ledger). Framework-free DOM
-  code mounted by the React component, so it can later be driven by config fetched from an API.
-- `components/` — site header (navigation) and footer.
+## Documentation
 
-## Adding the next category engine
+| Doc | What it covers |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | How the app is put together: routing, data layer, rendering, SEO, theming |
+| [docs/content.md](docs/content.md) | Editing services, projects and Insights posts; adding photos; the block format |
+| [docs/brand.md](docs/brand.md) | Colors, fonts, logos and CSS tokens, and how to change them |
+| [docs/estimator.md](docs/estimator.md) | The tile estimator: config, engine, pricing math, how to add a category |
+| [docs/deployment.md](docs/deployment.md) | GitHub → Vercel deploys, domains, the daily publish cron, launch checklist |
+| [docs/contributing.md](docs/contributing.md) | Day-to-day workflow: branches, commits, previews, conventions |
 
-Copy the tile pattern: a config module in `lib/`, an engine module, a page under `app/estimate/<category>/`,
-and a card in `app/estimate/page.js`. The shared project ledger will move into React state/context when the
-second engine lands.
+## Folder map
 
-## Lead submissions
+```
+app/                 Routes (one folder per page) — see docs/architecture.md
+  api/lead/          POST endpoint the contact form submits to
+  estimate/          Pre-launch estimator (noindex, out of nav)
+components/          Header, footer, hero carousel, theme toggle
+content/             services.js · projects.js · posts.js — the site's words
+lib/content.js       Data-access layer; the only file to change for a CMS
+lib/tileConfig.js    Pricing matrix for the tile estimator
+lib/tileEngine.js    Estimator logic (framework-free DOM code)
+public/images/       Photography: hero/, projects/<slug>/, insights/<slug>/, services/, strip/, brand/
+public/fonts/        Drop Garet font files here (see docs/brand.md)
+sanity/              CMS schemas mirroring the content files, for later
+```
 
-The estimator currently logs lead payloads to the console (`console.log('LEAD', ...)`). Point that at an API
-route (`app/api/lead/route.js`) wired to your CRM/email when ready.
+## Status at a glance
+
+- Pages live: home, services (+6 service pages), gallery (+4 project stories), insights (+20 posts), about, contact.
+- `/estimate/tile` works but is `noindex` and hidden from navigation until pricing is validated.
+- Contact form posts to `/api/lead`, which only logs to the server console — wire it to email/CRM before launch (docs/deployment.md).
+- Garet font files are not in the repo; the site falls back to Montserrat until they are added.
+
+## Related material
+
+Marketing assets (100-day content calendar, Facebook Marketplace banners, WhatsApp catalog copy, photo pipeline) live outside this repo in `~/Downloads/HYDE & HARBOR/Marketing/`.
