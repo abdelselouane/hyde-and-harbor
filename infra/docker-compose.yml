@@ -7,6 +7,7 @@
 #   cms-api     Strapi, admin panel OFF  → public API (REST + GraphQL + uploads)
 #   cms-admin   Strapi, admin panel ON   → private editing UI (same image, same DB)
 #   site        Next.js public site
+#   uptime-kuma Uptime monitor (profile monitor), web UI on port 3001
 # Env vars come from env/.env.<env> (APP_ENV, secrets, URLs). See env/.env.example.
 
 name: hh-${APP_ENV:-dev}
@@ -110,9 +111,20 @@ services:
     profiles: [site]
     networks: [internal, edge]
 
+  # Monitoring: opt-in profile "monitor" (the Makefile enables it). Add monitors in its UI, e.g.
+  #   http://site:3000/api/health   and   http://cms-api:1337/_health  (cms-admin in dev)
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    volumes:
+      - kuma-data:/app/data
+    profiles: [monitor]
+    networks: [internal]
+
 volumes:
   pg-data:
   cms-uploads:
+  kuma-data:
 
 networks:
   internal:

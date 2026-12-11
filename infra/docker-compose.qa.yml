@@ -9,6 +9,8 @@ services:
     environment:
       SEED_ADMIN: "true"
     ports: ["8080:1337"]
+  uptime-kuma:
+    ports: ["3001:3001"]
   site:
     depends_on: [cms-api]
     ports: ["3000:3000"]

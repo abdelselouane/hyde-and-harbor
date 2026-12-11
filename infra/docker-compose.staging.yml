@@ -5,6 +5,8 @@ services:
     ports: ["1337:1337"]
   cms-admin:
     ports: ["127.0.0.1:8080:1337"]    # admin only reachable via SSH tunnel / VPN on the host
+  uptime-kuma:
+    ports: ["127.0.0.1:3001:3001"]   # reach it via SSH tunnel / VPN
   site:
     depends_on: [cms-api]
     ports: ["3000:3000"]

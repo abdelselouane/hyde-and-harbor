@@ -7,9 +7,9 @@ S   ?=
 
 ENV_FILE = env/.env.$(ENV)
 ifeq ($(ENV),dev)
-PROFILES = --profile admin --profile site
+PROFILES = --profile admin --profile site --profile monitor
 else
-PROFILES = --profile api --profile admin --profile site
+PROFILES = --profile api --profile admin --profile site --profile monitor
 endif
 TAG_OVERRIDE = $(if $(IMAGE_TAG),IMAGE_TAG=$(IMAGE_TAG),)
 COMPOSE = $(TAG_OVERRIDE) docker compose --env-file $(ENV_FILE) -f docker-compose.yml -f docker-compose.$(ENV).yml $(PROFILES)

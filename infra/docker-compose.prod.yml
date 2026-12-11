@@ -14,6 +14,8 @@ services:
     ports: ["127.0.0.1:8080:1337"]
     deploy:
       replicas: 1              # scale to 0 when nobody is editing: `docker compose ... up --scale cms-admin=0`
+  uptime-kuma:
+    ports: ["127.0.0.1:3001:3001"]   # reach it via SSH tunnel / VPN, or a proxied status page
   site:
     depends_on: [cms-api]
     ports: ["127.0.0.1:3000:3000"]

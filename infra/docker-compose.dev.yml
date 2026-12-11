@@ -16,6 +16,8 @@ services:
       - ../cms/config:/app/config
       - ../cms/src:/app/src
       - cms-uploads:/app/public/uploads
+  uptime-kuma:
+    ports: ["3001:3001"]
   site:
     build:
       target: dev
