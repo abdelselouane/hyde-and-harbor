@@ -1,8 +1,3 @@
-# Sanity setup (when ready)
+# Sanity (not used)
 
-1. `npm create sanity@latest` in a separate `studio/` folder (or embed later).
-2. Copy the schemas from this folder into the studio's schema types.
-3. `npm install next-sanity` in the site, add project id + dataset to `.env.local`.
-4. Migrate the records from `/content/*.js` (shapes match the schemas 1:1).
-5. Replace the function bodies in `lib/content.js` with GROQ fetches. Done —
-   no page component changes are needed.
+The site uses **Strapi** for content (see `cms/` and `docs/cms.md`). These Sanity schemas were an earlier plan: they match the record shapes in `content/`, but nothing reads them and nothing needs them. They are kept for reference only and can be deleted.
