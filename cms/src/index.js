@@ -61,9 +61,9 @@ async function seedSiteToken(strapi) {
 async function ensureWebhook(strapi) {
   const url = process.env.SITE_REVALIDATE_URL;
   if (!url) return;
-  const hooks = await strapi.webhookStore.findWebhooks();
+  const hooks = await strapi.get('webhookStore').findWebhooks();
   if (hooks.some((h) => h.name === 'site-revalidate')) return;
-  await strapi.webhookStore.createWebhook({
+  await strapi.get('webhookStore').createWebhook({
     name: 'site-revalidate',
     url,
     headers: { 'x-revalidate-secret': process.env.REVALIDATE_SECRET || '' },
