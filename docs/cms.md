@@ -20,7 +20,30 @@ Publish → webhook → site /api/revalidate → page refreshed
 
 ## Environment variables (site)
 
-`STRAPI_URL` (server-side; inside Docker `http://cms-api:1337`), `STRAPI_PUBLIC_URL` (browser-side base for image URLs), `STRAPI_API_TOKEN` (the "site" token: content read + lead create), `STRAPI_PREVIEW` (`true` on qa/staging to render drafts), `REVALIDATE_SECRET` (shared with the CMS webhook), `CONTENT_SOURCE`. See `.env.example`.
+`STRAPI_URL` (server-side; inside Docker `http://cms-api:1337`), `STRAPI_PUBLIC_URL` (browser-side base for image URLs), `STRAPI_API_TOKEN` (the "site" token: content read + lead create), `STRAPI_PREVIEW` (`true` on qa/staging to render drafts), `REVALIDATE_SECRET` (shared with the CMS webhook), `CONTENT_SOURCE`. See `.env.example`; for the token, see the next section.
+
+## The site API token (`STRAPI_API_TOKEN`)
+
+The site reads content and creates leads through one Strapi API token named **site**. Every database issues its own token, so the value is never in git: the committed `infra/env/.env.dev` has `STRAPI_API_TOKEN=` blank, and each developer fills in their own. Without it, pages still load (public reads are open in dev) but contact-form leads fail to save.
+
+**Create or refresh it (dev):**
+
+1. Start the stack: `make -C infra dev`.
+2. Open http://localhost:1337/admin and sign in as the dev seed admin (see [Roles](#roles)).
+3. Go to **Settings → API Tokens** and open **site** ("Public site: reads content, creates leads"). The first boot may also have printed a token to the log (`make -C infra logs S=cms-admin`), but it is shown only once; if you can't find it, regenerate it.
+   - If **site** is missing, create it: name `site`, type **Custom**, with **find** and **findOne** on every type the site reads (Post, Project, Service, Home, About, Contact) and **create** on **Lead**.
+4. Click **Regenerate** and copy the value immediately.
+5. In `infra/env/.env.dev`, set `STRAPI_API_TOKEN=<token>` on one line with nothing after it (Compose reads a trailing comment as part of the value).
+6. Recreate the site container so it picks up the new value: `make -C infra dev`.
+
+**Check it works:**
+
+- `docker exec hh-dev-site-1 sh -c 'echo ${STRAPI_API_TOKEN:0:8}'` prints the first 8 characters of the token (no `#`).
+- Submit the form at http://localhost:3000/contact; the request should appear under **Content Manager → Lead** in the admin.
+
+**Keep it out of git.** After filling in `.env.dev`, run `git update-index --skip-worktree infra/env/.env.dev` so `git add -A` can't commit your token. Undo it with `--no-skip-worktree` when you need to change the committed defaults.
+
+**qa / staging / prod:** create a token the same way in that environment's admin, put it in the untracked `infra/env/.env.qa`, `.env.staging` or `.env.prod` (copied from the matching `*.example`), and never commit it. Give production a token with only the permissions the site needs; delete any **Full access** token created for content migration.
 
 ## How a publish reaches the page
 
