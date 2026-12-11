@@ -8,7 +8,7 @@
 |---|---|---|
 | `lib/tileConfig.js` | **Pricing matrix.** Exports `TILE` (base rates, questions, options, multipliers, extras) and `COLORS` (grout/tile color charts for the preview). | prices, options or wording change. No other file needs editing. |
 | `lib/tileEngine.js` | **Engine.** Framework-free DOM code: reads `TILE`, builds the questionnaire, computes the price, draws the canvas preview, keeps the project ledger. Exports `mountTileEngine(root)`. | the pricing *formula* or the UI behavior changes. |
-| `app/estimate/tile/TileEngine.js` + `tile.css` | **Page shell.** A client component that renders the static markup skeleton (`#qs`, `#cv`, `#lines`, …) and calls `mountTileEngine` on mount. | layout or copy around the tool changes. |
+| `app/estimate/tile/TileEngine.js` + `tile.scss` | **Page shell.** A client component that renders the static markup skeleton (`#qs`, `#cv`, `#lines`, …) and calls `mountTileEngine` on mount. | layout or copy around the tool changes. |
 
 The split is deliberate: `TILE` is the object a future admin dashboard will edit, and the engine is written so it can be driven by config fetched from an API instead of an import.
 
