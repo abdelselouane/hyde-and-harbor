@@ -84,6 +84,8 @@ editors  ─► cms-admin (Strapi, private :8080) ──────────
             publish ─► webhook ─► site /api/revalidate
 ```
 
+A one-page diagram of this, plus a table of how it differs from the original design board, is in [architecture-diagram.pdf](architecture-diagram.pdf).
+
 Four services in `infra/docker-compose.yml`: `postgres`, `cms-api` (Strapi with the admin panel off; the only CMS the public site talks to), `cms-admin` (the same Strapi image with the admin panel on, on a private hostname) and `site`. In dev a single `cms-admin` container serves both the admin and the API. The site holds a token that can read content and create leads, and has no database credentials. See `infra/README.md`.
 
 ## SEO
