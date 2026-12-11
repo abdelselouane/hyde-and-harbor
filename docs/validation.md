@@ -26,21 +26,21 @@ const { register, handleSubmit, formState: { errors, isSubmitting } } =
 - `mode: 'onBlur'` validates a field when the user leaves it, then re-validates on change — calm, not nagging.
 - Error copy lives in the schema (`.min(2, 'Please tell us your name')`), so the API returns the same wording.
 - Styles for `.field`, `.is-invalid`, `.field-error`, `.btn-submit`, `.form-ok`, `.form-fail` are in `styles/components/_forms.scss`.
-- The form carries a honeypot field (`company`); the route drops any submission that fills it.
+- The form carries a hidden honeypot field, `hp_field`. The schema accepts it, so the browser never blocks a submit on a field the visitor cannot see, and the route drops any submission that fills it and logs a warning. Do not name it after a real field such as `company` or `website`: browser autofill fills those, and the form then silently refuses to submit.
 
 ## Server side (`app/api/lead/route.js`)
 
 ```js
 const parsed = leadRecordSchema.safeParse(body);
-if (!parsed.success) return Response.json({ ok: false, issues: parsed.error.flatten().fieldErrors }, { status: 422 });
+if (!parsed.success) return Response.json({ ok: false, error: 'Validation failed', issues: parsed.error.flatten().fieldErrors }, { status: 422 });
 ```
 
-Use the same shape in every future route: parse → 422 with `fieldErrors` on failure → act on `parsed.data` on success.
+Use the same shape in every future route: parse → 422 with `fieldErrors` on failure → act on `parsed.data` on success. After validation the lead route logs the lead and, in `strapi` mode, saves it to the CMS; a CMS failure returns 502 and the form shows its fallback message (`docs/cms.md` → Leads).
 
-## Content schemas — the groundwork for the admin
+## Content schemas — the rules for content records
 
-`lib/validation/content.js` describes a post, a project and a service exactly as `content/*.js` and `sanity/schemas/*` define them, with the editorial rules baked in (slug format, image paths under `/images/`, excerpt length, dates as `YYYY-MM-DD`, prices phrased as "from"/"starting at", exactly four palette swatches, the three post block types).
+`lib/validation/content.js` describes a post, a project and a service exactly as `content/*.js` define them (the record shape the Strapi types in `cms/src/api` map to), with the editorial rules baked in (slug format, image paths under `/images/`, excerpt length, dates as `YYYY-MM-DD`, prices phrased as "from"/"starting at", exactly four palette swatches, the three post block types).
 
 Run `npm run check` to validate the current content files. The rules are intentionally opinionated; if a legitimate record fails, loosen the rule in the schema rather than the record. Once it passes cleanly, add `"prebuild": "npm run check"` to `package.json` so a bad record can never ship.
 
-When the admin is built, these same schemas become the form resolvers for "New post", "Edit project" and "Edit service", and the validators on the routes that save them.
+The admin is Strapi, which enforces its own required fields and lengths in the content types. These Zod schemas keep the file-based records honest (`npm run check`) and are there for any future route or form that accepts post, project or service data.
