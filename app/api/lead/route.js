@@ -6,7 +6,10 @@ import { createLead } from '@/lib/strapi';
 export async function POST(request) {
   let body;
   try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'Invalid JSON' }, { status: 400 }); }
-  if (body && typeof body.company === 'string' && body.company.length > 0) return Response.json({ ok: true });
+  if (body && typeof body.hp_field === 'string' && body.hp_field.length > 0) {
+    console.warn('LEAD dropped by honeypot', JSON.stringify({ email: body.email, hp_field: body.hp_field }));
+    return Response.json({ ok: true });
+  }
 
   const parsed = leadRecordSchema.safeParse({ ...body, at: body?.at ?? new Date().toISOString() });
   if (!parsed.success) {

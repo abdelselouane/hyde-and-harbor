@@ -66,8 +66,11 @@ export default function LeadForm() {
           placeholder="A herringbone backsplash, a walk-in closet that finally works, the whole kitchen…"
         />
       </Field>
-      {/* Honeypot — hidden from people, filled by bots */}
-      <input {...register('company')} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} />
+      {/* Honeypot — hidden from people, filled by bots. Deliberately NOT named "company"/"website"/etc.:
+          browser autofill fills fields with those names, which silently blocked real submissions. */}
+      <div aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, overflow: 'hidden' }}>
+        <input {...register('hp_field')} tabIndex={-1} autoComplete="off" />
+      </div>
 
       <div className="form-actions">
         <button className="btn-submit" type="submit" disabled={isSubmitting}>
