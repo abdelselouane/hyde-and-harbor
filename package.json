@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "check": "node scripts/check-content.mjs"
+    "stop": "npx kill-port 3000",
+    "check": "node scripts/check-content.mjs",
+    "migrate:content": "node scripts/migrate-content.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",

@@ -1,27 +1,22 @@
-// Lead intake. Validates with the same Zod schema the form uses, so a bad or bot
-// request never reaches your inbox/CRM. TODAY: logs to the server console.
-// LAUNCH: forward `lead` to email/CRM (see docs/deployment.md) — keep the shape.
+// Lead intake. Validates with the same Zod schema the form uses, then stores the lead in the CMS
+// (CONTENT_SOURCE=strapi) or logs it (files mode). Honeypot submissions are dropped silently.
 import { leadRecordSchema } from '@/lib/validation/lead';
+import { createLead } from '@/lib/strapi';
 
 export async function POST(request) {
   let body;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ ok: false, error: 'Invalid JSON' }, { status: 400 });
-  }
-
-  // Honeypot filled → pretend success, drop silently.
-  if (body && typeof body.company === 'string' && body.company.length > 0) {
-    return Response.json({ ok: true });
-  }
+  try { body = await request.json(); } catch { return Response.json({ ok: false, error: 'Invalid JSON' }, { status: 400 }); }
+  if (body && typeof body.company === 'string' && body.company.length > 0) return Response.json({ ok: true });
 
   const parsed = leadRecordSchema.safeParse({ ...body, at: body?.at ?? new Date().toISOString() });
   if (!parsed.success) {
     return Response.json({ ok: false, error: 'Validation failed', issues: parsed.error.flatten().fieldErrors }, { status: 422 });
   }
-
-  const lead = parsed.data;
-  console.log('LEAD', JSON.stringify(lead));
+  const { at, ...lead } = parsed.data;
+  console.log('LEAD', JSON.stringify({ ...lead, at }));
+  if (process.env.CONTENT_SOURCE === 'strapi') {
+    try { await createLead(lead); }
+    catch (e) { console.error('lead → strapi failed', e.message); return Response.json({ ok: false, error: 'Could not save your request — please email us.' }, { status: 502 }); }
+  }
   return Response.json({ ok: true });
 }

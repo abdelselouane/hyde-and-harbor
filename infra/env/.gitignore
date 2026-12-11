@@ -1,0 +1,4 @@
+# dev values are committed on purpose (no real secrets). Everything else is local.
+.env.qa
+.env.staging
+.env.prod

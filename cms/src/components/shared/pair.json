@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_shared_pairs",
+  "info": {
+    "displayName": "Label + text",
+    "icon": "bulletList"
+  },
+  "options": {},
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true,
+      "maxLength": 80
+    },
+    "text": {
+      "type": "text",
+      "required": true
+    }
+  }
+}

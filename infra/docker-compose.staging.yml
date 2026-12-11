@@ -1,0 +1,9 @@
+# STAGING: identical to prod, separate host/DB/bucket, real domains on a staging subdomain.
+# No seeded users — accounts are created by a super admin. Uploads go to the staging folder in R2.
+services:
+  cms-api:
+    ports: ["1337:1337"]
+  cms-admin:
+    ports: ["127.0.0.1:8080:1337"]    # admin only reachable via SSH tunnel / VPN on the host
+  site:
+    ports: ["3000:3000"]

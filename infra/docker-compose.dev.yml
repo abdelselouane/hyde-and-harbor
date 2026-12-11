@@ -1,0 +1,31 @@
+# DEV: everything on localhost, hot reload for the CMS source, admin seeded (admin/admin).
+# Runs cms-admin only (it also serves the API), so the site talks to it directly.
+services:
+  postgres:
+    ports: ["5432:5432"]
+  cms-admin:
+    build:
+      target: build            # keep dev deps for `strapi develop`
+    command: ["npm", "run", "develop"]
+    environment:
+      NODE_ENV: development
+      SEED_ADMIN: "true"
+      STRAPI_ADMIN_APP_ENV: dev
+    ports: ["1337:1337"]
+    volumes:
+      - ../cms/config:/app/config
+      - ../cms/src:/app/src
+      - cms-uploads:/app/public/uploads
+  site:
+    build:
+      target: dev
+    command: ["npm", "run", "dev"]
+    environment:
+      NODE_ENV: development
+      STRAPI_URL: http://cms-admin:1337
+    ports: ["3000:3000"]
+    volumes:
+      - ..:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on: [cms-admin]

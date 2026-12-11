@@ -1,0 +1,61 @@
+{
+  "kind": "collectionType",
+  "collectionName": "leads",
+  "info": {
+    "singularName": "lead",
+    "pluralName": "leads",
+    "displayName": "Lead",
+    "description": "Inquiry from the site"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "maxLength": 80
+    },
+    "phone": {
+      "type": "string",
+      "required": true,
+      "maxLength": 20
+    },
+    "email": {
+      "type": "email",
+      "required": true
+    },
+    "zip": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "notes": {
+      "type": "text",
+      "maxLength": 2000
+    },
+    "source": {
+      "type": "enumeration",
+      "enum": [
+        "contact-form",
+        "estimator",
+        "whatsapp",
+        "other"
+      ],
+      "default": "contact-form"
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": [
+        "new",
+        "contacted",
+        "booked",
+        "closed"
+      ],
+      "default": "new"
+    },
+    "estimate": {
+      "type": "json"
+    }
+  }
+}

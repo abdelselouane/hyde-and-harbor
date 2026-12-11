@@ -1,0 +1,13 @@
+# QA: production images, admin + api + site on one host, seeded users so testers can log in.
+# Ports are published for a reverse proxy (Caddy/Traefik/nginx) or a tunnel; no public exposure assumed.
+services:
+  cms-api:
+    environment:
+      SEED_ADMIN: "false"
+    ports: ["1337:1337"]
+  cms-admin:
+    environment:
+      SEED_ADMIN: "true"
+    ports: ["8080:1337"]
+  site:
+    ports: ["3000:3000"]

@@ -1,0 +1,119 @@
+# Hyde & Harbor — base stack. Never run alone: combine with an environment override, e.g.
+#   docker compose --env-file env/.env.dev -f docker-compose.yml -f docker-compose.dev.yml up
+# or simply `make dev | qa | staging | prod` (see Makefile).
+#
+# Services
+#   postgres    PostgreSQL 16, data on a named volume
+#   cms-api     Strapi, admin panel OFF  → public API (REST + GraphQL + uploads)
+#   cms-admin   Strapi, admin panel ON   → private editing UI (same image, same DB)
+#   site        Next.js public site
+# Env vars come from env/.env.<env> (APP_ENV, secrets, URLs). See env/.env.example.
+
+name: hh-${APP_ENV:-dev}
+
+x-cms-env: &cms-env
+  APP_ENV: ${APP_ENV}
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: 1337
+  DATABASE_HOST: postgres
+  DATABASE_PORT: 5432
+  DATABASE_NAME: ${POSTGRES_DB}
+  DATABASE_USERNAME: ${POSTGRES_USER}
+  DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+  APP_KEYS: ${APP_KEYS}
+  ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET}
+  API_TOKEN_SALT: ${API_TOKEN_SALT}
+  TRANSFER_TOKEN_SALT: ${TRANSFER_TOKEN_SALT}
+  JWT_SECRET: ${JWT_SECRET}
+  CORS_ORIGINS: ${CORS_ORIGINS}
+  UPLOAD_PROVIDER: ${UPLOAD_PROVIDER:-local}
+  UPLOAD_PUBLIC_URL: ${UPLOAD_PUBLIC_URL:-}
+  UPLOAD_PUBLIC_HOST: ${UPLOAD_PUBLIC_HOST:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_REGION: ${S3_REGION:-auto}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  SITE_REVALIDATE_URL: ${SITE_REVALIDATE_URL:-}
+  REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+
+x-cms-common: &cms-common
+  build:
+    context: ../cms
+    dockerfile: Dockerfile
+  image: hydeandharbor/cms:${IMAGE_TAG:-local}
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  volumes:
+    - cms-uploads:/app/public/uploads
+  networks: [internal]
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  cms-api:
+    <<: *cms-common
+    environment:
+      <<: *cms-env
+      SERVE_ADMIN: "false"
+      PUBLIC_URL: ${STRAPI_PUBLIC_URL}
+      SEED_ADMIN: "false"
+    networks: [internal, edge]
+    profiles: [api]
+
+  cms-admin:
+    <<: *cms-common
+    environment:
+      <<: *cms-env
+      SERVE_ADMIN: "true"
+      PUBLIC_URL: ${STRAPI_ADMIN_PUBLIC_URL}
+      SEED_ADMIN: ${SEED_ADMIN:-false}
+      STRAPI_ADMIN_APP_ENV: ${APP_ENV}
+    networks: [internal, edge]
+    profiles: [admin]
+
+  site:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+    image: hydeandharbor/site:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV}
+      NODE_ENV: production
+      CONTENT_SOURCE: ${CONTENT_SOURCE:-strapi}
+      STRAPI_URL: ${STRAPI_INTERNAL_URL:-http://cms-api:1337}
+      STRAPI_PUBLIC_URL: ${STRAPI_PUBLIC_URL}
+      STRAPI_API_TOKEN: ${STRAPI_API_TOKEN}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+    depends_on: [cms-api]
+    profiles: [site]
+    networks: [internal, edge]
+
+volumes:
+  pg-data:
+  cms-uploads:
+
+networks:
+  internal:
+  edge:

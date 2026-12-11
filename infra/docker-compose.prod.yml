@@ -1,0 +1,18 @@
+# PROD: same images as staging (IMAGE_TAG pins the release). Admin bound to localhost only;
+# put a reverse proxy with TLS in front of cms-api (api.hydeandharbor.com) and site (hydeandharbor.com).
+services:
+  postgres:
+    deploy:
+      resources:
+        limits: { memory: 1g }
+  cms-api:
+    ports: ["127.0.0.1:1337:1337"]
+    deploy:
+      resources:
+        limits: { memory: 1g }
+  cms-admin:
+    ports: ["127.0.0.1:8080:1337"]
+    deploy:
+      replicas: 1              # scale to 0 when nobody is editing: `docker compose ... up --scale cms-admin=0`
+  site:
+    ports: ["127.0.0.1:3000:3000"]
