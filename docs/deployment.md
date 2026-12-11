@@ -1,57 +1,72 @@
 # Deployment
 
-The site is a standard Next.js app with no server dependencies, so the simplest production path is **GitHub → Vercel**. Every push to `main` deploys; every pull request gets a preview URL.
+Two things get deployed: the **site** (Next.js) and the **CMS** (Strapi + PostgreSQL + uploads). Both ship as Docker images built from `infra/`. The site can alternatively run on Vercel with the CMS hosted elsewhere (Option B).
 
-## First deploy
+| Environment | Command | Notes |
+|---|---|---|
+| dev | `make -C infra dev` | localhost, hot reload, seeded admin |
+| qa | `make -C infra qa` | production images, seeded test users |
+| staging | `make -C infra staging` | identical to prod, no seeded users, admin via SSH tunnel |
+| prod | `make -C infra prod` | pinned `IMAGE_TAG`, everything bound to localhost behind a TLS proxy |
 
-1. Push the repo to GitHub (`git push -u origin main`).
-2. At vercel.com → **Add New… → Project**, import `abdelselouane/hyde-and-harbor`. Framework is auto-detected as Next.js; leave build settings at their defaults (`npm run build`, output `.next`).
-3. Click **Deploy**. The first build takes two to three minutes and gives you a `*.vercel.app` URL.
+Ports, images, uploads and domains per environment are in `infra/README.md`.
 
-## Domain
+## Option A: everything in Docker
 
-In the Vercel project → **Settings → Domains**, add `hydeandharbor.com` and `www.hydeandharbor.com`, then set the DNS records Vercel shows at your registrar (an `A` record for the apex and a `CNAME` for `www`). Vercel issues the TLS certificate automatically. Redirect `www` → apex (or the reverse — pick one and keep it; the site's `metadataBase`, sitemap and JSON-LD all use `https://hydeandharbor.com`).
+1. On the host, install Docker and copy the env file: `cp infra/env/.env.prod.example infra/env/.env.prod` (never commit it).
+2. Fill it in. `make -C infra secrets` prints fresh random values for the secret lines. Set the URLs (`STRAPI_PUBLIC_URL`, `STRAPI_ADMIN_PUBLIC_URL`, `SITE_URL`, `CORS_ORIGINS`), point uploads at Cloudflare R2 (`UPLOAD_PROVIDER=s3`, `S3_*`, `UPLOAD_PUBLIC_URL`, `UPLOAD_PUBLIC_HOST`) and keep `SEED_ADMIN=false`.
+3. Build once and run everywhere: `make -C infra build ENV=staging IMAGE_TAG=2026.12.1`, push the two images (`hydeandharbor/site`, `hydeandharbor/cms`) to your registry, set the same `IMAGE_TAG` in the env file, then `make -C infra prod`.
+4. Put a reverse proxy with TLS in front: the site on `127.0.0.1:3000`, the API on `:1337`, and the admin on `:8080` reachable only through a VPN or SSH tunnel. When nobody is editing, scale the admin to zero (see the comment in `docker-compose.prod.yml`).
+5. Open the admin and create the first administrator (staging and prod never seed users).
+6. Load content with `npm run migrate:content` against the new CMS using a temporary Full access token, or copy it from staging with Strapi's transfer tokens (`docs/cms.md`, `infra/README.md`).
+7. Create the site API token (`docs/cms.md` → "The site API token"), put it in `.env.prod`, and run `make -C infra prod` again so the site picks it up.
+8. Check that the `site-revalidate` webhook exists (admin → Settings → Webhooks). The CMS creates it on start from `SITE_REVALIDATE_URL`.
 
-## Environment variables
+**Order matters for model changes.** A new field in `cms/src/api/*` ships with the CMS image. Deploy the CMS first, then the site that reads the field.
 
-None are needed today. When you wire these up, add them in Vercel → **Settings → Environment Variables** (and in a local `.env.local`, which is git-ignored):
+## Option B: site on Vercel, CMS in Docker elsewhere
 
-| Variable | Used by |
+The site is a standard Next.js app, so GitHub → Vercel works: every push to `main` deploys and every pull request gets a preview URL.
+
+1. Push the repo to GitHub, then at vercel.com → **Add New… → Project** import `abdelselouane/hyde-and-harbor`. Framework is detected as Next.js; leave the build settings at their defaults.
+2. Add the environment variables below in **Settings → Environment Variables**.
+3. Host the CMS (Option A, steps 1-8, only the `postgres`, `cms-api` and `cms-admin` services) on a public API URL such as `https://api.hydeandharbor.com`. Set its `SITE_REVALIDATE_URL` to `https://hydeandharbor.com/api/revalidate` and include the site origin in `CORS_ORIGINS`.
+
+| Variable | Value |
 |---|---|
-| `RESEND_API_KEY` (or your email/CRM key) | `app/api/lead/route.js` once it sends email |
-| `LEAD_TO_EMAIL` | address the lead route sends to |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` | `lib/content.js` after the CMS swap |
+| `CONTENT_SOURCE` | `strapi` |
+| `STRAPI_URL` | the CMS API URL the site can reach, e.g. `https://api.hydeandharbor.com` |
+| `STRAPI_PUBLIC_URL` | base URL browsers use for CMS media (defaults to `STRAPI_URL`) |
+| `STRAPI_API_TOKEN` | the "site" token (read content, create leads) |
+| `REVALIDATE_SECRET` | shared with the CMS webhook |
+| `CRON_SECRET` | the same value as `REVALIDATE_SECRET` (see the cron section) |
+| `STRAPI_PREVIEW` | `true` on preview/staging deployments only, to show drafts |
 
-## Daily publishing cron (for the 100-day blog cadence)
+Pages are pre-rendered at build time from whichever source is set, so with `CONTENT_SOURCE=strapi` the CMS must be reachable from Vercel's build.
 
-Vercel Cron can hit a route every morning so future-dated posts appear on their day without a deploy. Two pieces:
+**Domain.** In **Settings → Domains** add `hydeandharbor.com` and `www.hydeandharbor.com`, then set the DNS records Vercel shows at your registrar (an `A` record for the apex and a `CNAME` for `www`). Vercel issues the TLS certificate. Redirect `www` to the apex (or the reverse; pick one): the site's `metadataBase`, sitemap and JSON-LD all use `https://hydeandharbor.com`.
 
-`vercel.json` at the repo root:
+## Daily revalidate cron
+
+`vercel.json` asks Vercel to call the revalidate route every morning:
 
 ```json
-{ "crons": [{ "path": "/api/publish", "schedule": "0 10 * * *" }] }
+{ "crons": [{ "path": "/api/revalidate", "schedule": "0 10 * * *" }] }
 ```
 
-(`0 10 * * *` is 10:00 UTC = 6:00 AM Eastern during EDT; use `0 11 * * *` for EST.)
+(`0 10 * * *` is 10:00 UTC, which is 6:00 AM Eastern during EDT; use `0 11 * * *` for EST.) The route accepts either an `x-revalidate-secret` header or `Authorization: Bearer <secret>` matching `REVALIDATE_SECRET`. Vercel sends `Authorization: Bearer $CRON_SECRET`, so set `CRON_SECRET` to the same value.
 
-`app/api/publish/route.js`:
+What it does depends on the content source. In `files` mode it is what makes future-dated posts appear on their day without a deploy. In `strapi` mode there is no date gate: an editor publishes on the day and the webhook refreshes the page within seconds, so the cron is only a safety net.
 
-```js
-import { revalidatePath } from 'next/cache';
-export async function GET(request) {
-  if (request.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new Response('Unauthorized', { status: 401 });
-  }
-  revalidatePath('/'); revalidatePath('/insights'); revalidatePath('/sitemap.xml');
-  return Response.json({ ok: true, at: new Date().toISOString() });
-}
+On a Docker host, schedule the same call from the host's cron:
+
+```bash
+curl -fsS -H "x-revalidate-secret: $REVALIDATE_SECRET" https://hydeandharbor.com/api/revalidate
 ```
-
-Set `CRON_SECRET` in Vercel (it sends the header automatically), and change `getPosts()` in `lib/content.js` to filter out posts whose `date` is after today. Pages that read posts should export `revalidate = 3600` so they are no longer fully static. See `docs/content.md` for the post-scheduling options.
 
 ## Contact form at launch
 
-`app/api/lead/route.js` only `console.log`s the lead today. Before launch, forward it somewhere durable. The lead shape is `{ name, phone, email, zip, notes, source, at }`. The smallest change is an email via Resend:
+`app/api/lead/route.js` validates the lead, logs it, and saves it to the CMS as a **Lead** (status `new`, then contacted → booked → closed). Nothing emails the studio yet, so someone must watch the Lead list in the admin. The lead shape is `{ name, phone, email, zip, notes, source, at }`. The smallest notification is an email via Resend, sent after the CMS call succeeds:
 
 ```js
 import { Resend } from 'resend';
@@ -60,12 +75,19 @@ await resend.emails.send({ from: 'site@hydeandharbor.com', to: process.env.LEAD_
   subject: `New lead: ${lead.name} (${lead.zip})`, text: JSON.stringify(lead, null, 2) });
 ```
 
-Keep the `console.log` too; Vercel keeps function logs for a while and it is a free backup.
+That needs `npm install resend` and the two variables `RESEND_API_KEY` and `LEAD_TO_EMAIL` on the site. Keep the `console.log` too; it is a free backup in the function or container logs.
 
 ## Launch checklist
 
+- [ ] Production secrets generated with `make -C infra secrets`; `SEED_ADMIN=false`; no `admin/admin` account anywhere reachable.
+- [ ] Admin reachable only through a VPN or SSH tunnel; scaled to zero when idle.
+- [ ] Uploads on R2 (`UPLOAD_PROVIDER=s3`) with `UPLOAD_PUBLIC_URL` set; media loads on the live site.
+- [ ] Site API token created with only the permissions the site needs; the Full access token used for migration is deleted.
+- [ ] The `site-revalidate` webhook exists; publish a test post and watch the page refresh.
+- [ ] Content loaded and the home page renders (it needs at least three projects).
+- [ ] Contact form tested on the live page: a Lead appears in the CMS (and a notification arrives, if you added one).
+- [ ] Backups for PostgreSQL (the `pg-data` volume) and the R2 bucket. Not automated here.
 - [ ] Garet font files in `public/fonts/` (headings currently fall back to Montserrat).
-- [ ] Lead route sends email/CRM; test from the live contact page.
 - [ ] Replace `neighborhood: 'Tampa Bay'` and empty `year` on projects with real values.
 - [ ] Real photos in `public/images/strip/` and a real Instagram URL in `app/page.js`.
 - [ ] `hello@hydeandharbor.com` (in the JSON-LD) exists and is monitored.
@@ -77,4 +99,6 @@ Keep the `console.log` too; Vercel keeps function logs for a while and it is a f
 
 ## Rollbacks
 
-Every deploy is kept. In Vercel → **Deployments**, open any earlier one and choose **Promote to Production** to roll back instantly; fix forward on `main` afterwards.
+**Docker:** set `IMAGE_TAG` in the env file back to the previous release and run `make -C infra prod` again. Images roll back; the database does not, so restore from a backup if a release changed the content model destructively.
+
+**Vercel:** every deploy is kept. In **Deployments**, open an earlier one and choose **Promote to Production**; fix forward on `main` afterwards.
